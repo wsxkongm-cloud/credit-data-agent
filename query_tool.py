@@ -85,7 +85,7 @@ class QueryTool(Tool):
             conn_database.close()
 
 run_sql_tool: QueryTool = QueryTool("run_sql",
-                         "一个数据库表的查询工具，表名是borrowers，共三列，分别是id, age, monthly_income,分别代表行号、年龄、月收入，其中缺失的月收入表示为NULL。工具接收sql命令，返回json格式的查询结果",
+                         "一个数据库表的查询工具，表名是borrowers，共三列，分别是id, age, monthly_income,分别代表借款人编号、年龄、月收入，其中缺失的月收入表示为NULL。工具接收sql命令，返回json格式的查询结果",
                          {
                              "type": "object",
                              "properties": {
@@ -97,31 +97,32 @@ run_sql_tool: QueryTool = QueryTool("run_sql",
                              "required": ["sql"],
                          }
                          )
+if __name__ == '__main__':
+    print(run_sql_tool.run({"sql":"SELECT COUNT(*) FROM borrowers WHERE monthly_income is NULL"}))
+    print(run_sql_tool.run({"sql":"SELECT id FROM borrowers WHERE monthly_income = -1"}))
+    print(run_sql_tool.run({"sql":"SELECT monthly_income FROM borrowers WHERE id = 7"}))
+    print(run_sql_tool.run({"sql":"select avg(monthly_income) from borrowers where monthly_income is not NULL"}))
+    try:
+        print(run_sql_tool.run({"sql":"SELECT COUNT(*) FROM borrower WHERE monthly_income is NULL"}))
+    except ToolError as e:
+        print(e)
 
-print(run_sql_tool.run({"sql":"SELECT COUNT(*) FROM borrowers WHERE monthly_income is NULL"}))
-print(run_sql_tool.run({"sql":"SELECT id FROM borrowers WHERE monthly_income = -1"}))
-print(run_sql_tool.run({"sql":"SELECT monthly_income FROM borrowers WHERE id = 7"}))
-try:
-    print(run_sql_tool.run({"sql":"SELECT COUNT(*) FROM borrower WHERE monthly_income is NULL"}))
-except ToolError as e:
-    print(e)
+    try:
+        print(run_sql_tool.run({"sql":"SELECT 1; SELECT 2"}))
+    except ToolError as e:
+        print(e)
 
-try:
-    print(run_sql_tool.run({"sql":"SELECT 1; SELECT 2"}))
-except ToolError as e:
-    print(e)
+    try:
+        print(run_sql_tool.run({"sql":"DROP TABLE borrowers"}))
+    except ToolError as e:
+        print(e)
 
-try:
-    print(run_sql_tool.run({"sql":"DROP TABLE borrowers"}))
-except ToolError as e:
-    print(e)
+    try:
+        print(run_sql_tool.run({"sql":"  select COUNT(*) FROM borrowers"}))
+    except ToolError as e:
+        print(e)
 
-try:
-    print(run_sql_tool.run({"sql":"  select COUNT(*) FROM borrowers"}))
-except ToolError as e:
-    print(e)
-
-try:
-    print(run_sql_tool.run({"sql":"SELECT COUNT(*) FROM borrowers"}))
-except ToolError as e:
-    print(e)
+    try:
+        print(run_sql_tool.run({"sql":"SELECT COUNT(*) FROM borrowers"}))
+    except ToolError as e:
+        print(e)
