@@ -35,8 +35,22 @@ def tools_node(state: AgentState) -> dict:
         execute_result = execute_tool_call(tool_call)
         execute_result_list.append({"role": "tool", "tool_call_id": tool_call.id,
                                  "content": execute_result})
-
     return {"messages":state["messages"] + execute_result_list}
+
+def ask_graph(question: str) -> dict:
+    init = {"messages": [{
+        "role": "system",
+        "content": SYSTEM_PROMPT
+    },
+        {"role": "user",
+         "content": question
+         }],
+        "round": 0,
+        "final_answer": INIT_FINAL_ANSWER
+    }
+    result = app.invoke(init,{"recursion_limit": MAX_ROUND*2})
+    return {"final_answer": result["final_answer"],"round": result["round"]}
+
 graph = StateGraph(AgentState)
 graph.add_node("model_node", model_node)
 graph.add_node("tools_node", tools_node)
@@ -45,17 +59,7 @@ graph.add_conditional_edges("model_node", route_after_model, {"end": END, "go_to
 graph.add_edge("tools_node","model_node")
 app = graph.compile()
 
+
 if __name__ == "__main__":
 
-    init = {"messages":[{
-                                "role": "system",
-                                "content": SYSTEM_PROMPT
-                                  },
-                                {"role": "user",
-                                 "content": "月收入缺失的有多少人？"
-                                 }],
-                    "round": 0,
-                    "final_answer": INIT_FINAL_ANSWER
-                    }
-    final_answer = app.invoke(init)["final_answer"]
-    print(final_answer)
+    print(ask_graph("月收入缺失的人有多少？"))

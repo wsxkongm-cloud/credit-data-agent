@@ -6,7 +6,7 @@
 
 ## 当前版本（v0.2）做到了什么
 
-- **LangGraph 版主流程（M2）**：用 `StateGraph` 把手写循环重构为 `model_node`（调用模型、计轮次、必要时写入最终答案）与 `tools_node`（执行工具调用、追加 `tool` 消息）两个节点，加一条条件路由；查询工具、参数解析与错误处理函数原样复用。直接作答、调用工具后作答、到达轮次上限三条路径均经真实运行验证。
+- **LangGraph 版主流程（M2）**：用 `StateGraph` 把手写循环重构为 `model_node`（调用模型、计轮次、必要时写入最终答案）与 `tools_node`（执行工具调用、追加 `tool` 消息）两个节点，加一条条件路由；查询工具、参数解析与错误处理函数原样复用。直接作答、调用工具后作答、到达轮次上限三条路径均经真实运行验证。对外入口 `ask_graph(question)` 每次从全新的初始状态运行，返回 `final_answer` 与 `round`，供评测脚本逐题调用。
 - **手写多轮工具调用循环**：基于 OpenAI 兼容接口（DeepSeek API）实现多轮原生 Tool Calling：解析模型返回的 JSON 参数，按工具名从登记表（`Tool` 基类 + `tool_registry`，目前登记了 `run_sql` 一个工具）取出工具执行，并用最大轮次 `max_round` 防止循环失控。
 - **工具层只读约束与错误回传**：查询工具 `QueryTool` 校验参数类型，只放行以 `SELECT` 开头的语句，依靠 sqlite3 的单语句限制拦截多语句，同时使用了mode=ro只读连接，还做了最多返回50行，并对返回结果是否因为超出50行被截断做了truncated标记，并用 `try/finally` 保证连接关闭；写操作与 SQL 异常统一转为 `ToolError`，错误说明作为 `tool` 消息回传给模型。
 - **数据导入与口径核对**：将 150,000 行信贷数据导入 SQLite，区分缺失值（`NA` → `NULL`，29,731 行）与真实零收入（`0`，1,634 行）；系统提示词要求模型只依据工具返回结果作答（是否做到，由 M4 评测检验）。
@@ -52,7 +52,7 @@ flowchart LR
 ├── import_data.py    # 原始 CSV 导入 SQLite（可重复运行）并打印核对数字
 ├── query_tool.py     # Tool 基类、ToolError、只读 QueryTool 及本地边界测试
 ├── agent.py          # 手写多轮工具调用循环与问答入口
-├── graph_agent.py    # LangGraph 版主流程：AgentState、两个节点、条件路由与问答入口
+├── graph_agent.py    # LangGraph 版主流程：AgentState、两个节点、条件路由，以及问答入口 ask_graph(question)
 ├── requirements.txt
 └── README.md
 ```
@@ -165,7 +165,7 @@ python agent.py
    - **节点只返回更新，不原地修改**：State 未配置合并规则（reducer）时，返回值会整体替换对应字段，因此 `messages` 返回“旧列表 + 新消息”构成的新列表。原地 `append` 会改到调用方传入的初始数据，改用 `operator.add` 合并规则后还会导致消息重复（均已实验验证）。
    - **用哨兵值判断是否结束**：`final_answer` 初始为常量 `INIT_FINAL_ANSWER`，判断函数只检查它是否已被改写，上限规则只写在 `model_node` 一处。代价是同一字段同时充当“给用户的答案”和“给程序的结束标记”；另一种做法是增加一个布尔字段。
 6. **LangGraph 版的已知边界**
-   - 调用 `invoke` 时未显式设置 `recursion_limit`，依赖框架默认值。最坏情况下一次运行需执行 `2 × MAX_ROUND − 1` 个节点步；当前安装的 LangGraph 1.2.24 默认上限为 10007，但较早版本为 25，若在旧版本上把 `MAX_ROUND` 调大，框架会先抛出 `GraphRecursionError`，自定义的上限分支走不到。计划在 `invoke` 时按 `MAX_ROUND` 显式设置。
+   - **框架安全阀与自定义上限的叠加（已处理）**：LangGraph 的 `recursion_limit` 限制一次运行最多执行的步数，超出时抛出 `GraphRecursionError` 并中断，拿不到 `final_answer`；默认值随版本不同（当前 1.2.24 为 10007，较早版本为 25）。为保证总是自定义的上限分支先生效，`ask_graph` 在 `invoke` 时显式传入 `recursion_limit = 2 × MAX_ROUND`。最坏情况下一次运行执行 `2 × MAX_ROUND − 1` 个节点步（模型节点 `MAX_ROUND` 次、工具节点少一次），但用最小图实测，上限设为 `2 × MAX_ROUND − 1` 仍会报错，设为 `2 × MAX_ROUND` 才能正常结束（`MAX_ROUND` 取 5 与 15 结果一致），即框架计数比实际执行的节点多一步。
    - `messages` 中混有手工构造的 dict 与 SDK 返回的 `ChatCompletionMessage` 对象，不能直接 `json.dump`，M4 保存执行轨迹时需先转换。
    - DeepSeek 在只返回工具调用时，`content` 为空字符串 `''` 而不是 `None`，因此分支以 `tool_calls` 判断，而不以 `content` 是否为空判断。
 
@@ -175,6 +175,6 @@ python agent.py
 
 - [x] **M1 · 数据接入与手写 Agent 循环**：SQLite 可重复导入、只读 `QueryTool`、多轮原生 Tool Calling 循环与错误回传
 - [x] **M2 · 迁移到 LangGraph**：用 `StateGraph` + 条件路由重构主流程，对比手写实现与框架实现的差异
-- [ ] **M2 后续**：`invoke` 时按 `MAX_ROUND` 显式设置 `recursion_limit`，并封装 `ask_graph(question)` 入口供评测脚本调用
+- [x] **M2 后续**：`invoke` 时按 `MAX_ROUND` 显式设置 `recursion_limit`，并封装 `ask_graph(question)` 入口供评测脚本调用
 - [ ] **M3 · 工程加固与接口（可选）**：最小 FastAPI 接口
 - [ ] **M4 · 评测**：以 SQL 直接查询的真值构建 30–50 题评测集；每次运行记录执行轨迹（问题、模型生成的 SQL、工具结果或报错、最终回答），据此按类型归类失败样本；统计 SQL 可执行率与答案正确率（附 95% 置信区间），并配对比较两版 Prompt
