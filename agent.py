@@ -14,7 +14,7 @@ from openai import OpenAI
 from query_tool import ToolError, run_sql_tool
 
 tool_registry = {"run_sql":run_sql_tool}
-SYSTEM_PROMPT = "你是一个帮助用户查询数据的小助手，数据储存在数据库表格中，如果用户要求查询数据时，你必须先调用工具查询，不能凭印象回答，最后的作答只依据工具实际返回的结果作答，结果里没有的信息不要补充。"
+SYSTEM_PROMPT = "你是一个帮助用户查询数据的小助手，数据储存在数据库表格中，如果用户要求查询数据时，你必须先调用工具查询，不能凭印象回答，最后的作答只依据工具实际返回的结果作答，结果里没有的信息不要补充。回答的最后一行写 最终答案：<数字>(注：只写数字，不带单位和千分位逗号)；无法回答时写 最终答案：无法回答。"
 api_key = os.getenv("DEEPSEEK_API_KEY")
 client = OpenAI(api_key=api_key,
                 base_url="https://api.deepseek.com",

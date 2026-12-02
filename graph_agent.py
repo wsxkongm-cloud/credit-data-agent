@@ -49,7 +49,7 @@ def ask_graph(question: str) -> dict:
         "final_answer": INIT_FINAL_ANSWER
     }
     result = app.invoke(init,{"recursion_limit": MAX_ROUND*2})
-    return {"final_answer": result["final_answer"],"round": result["round"]}
+    return {"final_answer": result["final_answer"], "round": result["round"], "messages": result["messages"]}
 
 graph = StateGraph(AgentState)
 graph.add_node("model_node", model_node)
@@ -62,4 +62,4 @@ app = graph.compile()
 
 if __name__ == "__main__":
 
-    print(ask_graph("月收入缺失的人有多少？"))
+    print(ask_graph("月收入缺失的人有多少？")["final_answer"])
