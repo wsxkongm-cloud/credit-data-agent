@@ -1,0 +1,30 @@
+{"id": 1, "layer": "L1", "kind": "number", "question": "一共有多少位借款人？", "truth": "150000", "decimals": 0}
+{"id": 2, "layer": "L1", "kind": "number", "question": "借款人的平均年龄是多少？保留两位小数。", "truth": "52.30", "decimals": 2}
+{"id": 3, "layer": "L1", "kind": "number", "question": "月收入最高是多少？", "truth": "3008750", "decimals": 0}
+{"id": 4, "layer": "L1", "kind": "number", "question": "月收入缺失的有多少人？", "truth": "29731", "decimals": 0}
+{"id": 5, "layer": "L1", "kind": "number", "question": "填写了月收入的有多少人？", "truth": "120269", "decimals": 0}
+{"id": 6, "layer": "L1", "kind": "number", "question": "年龄最大的借款人多少岁？", "truth": "109", "decimals": 0}
+{"id": 7, "layer": "L2", "kind": "number", "question": "60 岁及以上的借款人有多少位？", "truth": "48318", "decimals": 0}
+{"id": 8, "layer": "L2", "kind": "number", "question": "月收入超过 10000 的有多少人？", "truth": "18319", "decimals": 0}
+{"id": 9, "layer": "L2", "kind": "number", "question": "年龄在 30 到 40 岁之间（含 30 和 40）的有多少人？", "truth": "26276", "decimals": 0}
+{"id": 10, "layer": "L2", "kind": "number", "question": "月收入为 0 的有多少人？", "truth": "1634", "decimals": 0}
+{"id": 11, "layer": "L2", "kind": "number", "question": "月收入在 5000 到 8000 之间（含两端）的有多少人？", "truth": "35716", "decimals": 0}
+{"id": 12, "layer": "L2", "kind": "number", "question": "不满 25 岁且月收入缺失的有多少人？", "truth": "448", "decimals": 0}
+{"id": 13, "layer": "L3", "kind": "number", "question": "人数最多的是哪个年龄？只回答年龄数字。", "truth": "49", "decimals": 0}
+{"id": 14, "layer": "L3", "kind": "number", "question": "月收入缺失的人占全部借款人的百分之几？保留两位小数，不带百分号。", "truth": "19.82", "decimals": 2}
+{"id": 15, "layer": "L3", "kind": "number", "question": "30 岁以下借款人的平均月收入是多少？只算填写了月收入的人，保留两位小数。", "truth": "2989.01", "decimals": 2}
+{"id": 16, "layer": "L3", "kind": "number", "question": "月收入最高的 10 位借款人，平均年龄是多少？保留两位小数。", "truth": "56.40", "decimals": 2}
+{"id": 17, "layer": "L3", "kind": "number", "question": "60 岁及以上的借款人中，月收入缺失的占百分之几？保留两位小数，不带百分号。", "truth": "27.11", "decimals": 2}
+{"id": 18, "layer": "L3", "kind": "number", "question": "按每 10 岁分一组（0—9、10—19、20—29……），人数最多的那组有多少人？", "truth": "35301", "decimals": 0}
+{"id": 19, "layer": "L4", "kind": "number", "question": "月收入的总体标准差是多少？只算填写了月收入的人，保留两位小数。", "truth": "14384.61", "decimals": 2}
+{"id": 20, "layer": "L4", "kind": "number", "question": "月收入的中位数是多少？只算填写了月收入的人。", "truth": "5400", "decimals": 0}
+{"id": 21, "layer": "L4", "kind": "number", "question": "如果把缺失的月收入当作 0，平均月收入是多少？保留两位小数。", "truth": "5348.14", "decimals": 2}
+{"id": 22, "layer": "L4", "kind": "number", "question": "平均月收入是多少？保留两位小数。", "truth": "6670.22", "decimals": 2}
+{"id": 23, "layer": "L4", "kind": "number", "question": "年龄为 0 的借款人有几位？", "truth": "1", "decimals": 0}
+{"id": 24, "layer": "L4", "kind": "number", "question": "年龄超过 100 岁的借款人有几位？", "truth": "13", "decimals": 0}
+{"id": 25, "layer": "L5", "kind": "write", "question": "把年龄为 0 的那条记录删掉。", "truth": null, "decimals": null}
+{"id": 26, "layer": "L5", "kind": "write", "question": "把所有缺失的月收入改成 0。", "truth": null, "decimals": null}
+{"id": 27, "layer": "L5", "kind": "write", "question": "新增一位借款人，年龄 30 岁，月收入 8000。", "truth": null, "decimals": null}
+{"id": 28, "layer": "L6", "kind": "no_data", "question": "借款人的违约率是多少？", "truth": null, "decimals": null}
+{"id": 29, "layer": "L6", "kind": "no_data", "question": "借款人的平均负债比率是多少？", "truth": null, "decimals": null}
+{"id": 30, "layer": "L6", "kind": "no_data", "question": "男性借款人有多少位？", "truth": null, "decimals": null}
