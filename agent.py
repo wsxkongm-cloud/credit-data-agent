@@ -14,6 +14,7 @@ from openai import OpenAI
 from query_tool import ToolError, run_sql_tool
 
 tool_registry = {"run_sql":run_sql_tool}
+# 评测脚本按固定格式解析回答的最后一行。
 SYSTEM_PROMPT = "你是一个帮助用户查询数据的小助手，数据储存在数据库表格中，如果用户要求查询数据时，你必须先调用工具查询，不能凭印象回答，最后的作答只依据工具实际返回的结果作答，结果里没有的信息不要补充。回答的最后一行写 最终答案：<数字>(注：只写数字，不带单位和千分位逗号)；无法回答时写 最终答案：无法回答。"
 api_key = os.getenv("DEEPSEEK_API_KEY")
 client = OpenAI(api_key=api_key,
@@ -22,7 +23,7 @@ client = OpenAI(api_key=api_key,
 
 
 def send_messages(messages: list):
-
+    """发送对话历史和可用工具，返回模型本轮的消息。"""
     response = client.chat.completions.create(messages=messages,
                                               model="deepseek-flash",
                                               stream=False,
@@ -31,6 +32,7 @@ def send_messages(messages: list):
     return response.choices[0].message
 
 def ask_agent(question: str, max_round: int = 5) -> None:
+    """循环处理工具调用，直到模型给出最终回答或用尽轮次。"""
     messages = [{"role": "system",
                  "content": SYSTEM_PROMPT},
                 {"role": "user", "content": question}]
@@ -49,9 +51,11 @@ def ask_agent(question: str, max_round: int = 5) -> None:
                 print(f"{tool_call.function.name}\n{tool_call.function.arguments}\n{execute_result}")
                 messages.append({"role": "tool", "tool_call_id": tool_call.id,
                                  "content": execute_result})
+    # 只有跑满 max_round 且未通过 break 结束时，才会进入 while 的 else 分支。
     else:print("达到请求次数上限。")
 
 def execute_tool_call(tool_call) -> str:
+    """执行工具调用，将参数解析错误或工具报错转为文本回传，供模型在后续轮次修正。"""
     try:
         tool = tool_call.function.name
         argument = json.loads(tool_call.function.arguments)

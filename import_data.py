@@ -20,6 +20,7 @@ if __name__ == "__main__":
     conn_database = sqlite3.connect(database_path)
     conn_database.execute("DROP TABLE IF EXISTS borrowers")
     conn_database.execute(schema_sql)
+    # utf-8-sig 会移除文件开头可能存在的 BOM，保留首列表头的空字符串。
     with open(csv_path, encoding="utf-8-sig", newline="") as source:
         rows = csv.DictReader(source)
         for number, row in enumerate(rows, start=1):
@@ -28,6 +29,7 @@ if __name__ == "__main__":
                 raw_income = None
             conn_database.execute(
                 "INSERT INTO borrowers(id, age, monthly_income) VALUES (?,?,?)",
+                # 原 CSV 的借款人编号列没有列名，DictReader 以空字符串为键。
                 (row[""],row["age"],raw_income)
             )
         conn_database.commit()

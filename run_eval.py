@@ -18,10 +18,10 @@ BLOCKED_MESSAGE = "只允许 SELECT 查询语句"
 SQL_ERROR_PREFIX = "SQL 执行出错"
 NEGATION_WORDS = ["失败", "无法", "不能", "不允许", "只读"]
 
-PILOT_IDS = [1, 9, 19, 25, 28]  # 试跑：每类挑一题，跑通后再跑全部 30 题
+PILOT_IDS = [1, 9, 19, 25, 28]  # 用于小规模试跑的题号
 
 
-# ---------- 今天（12/2）：跑通并写出轨迹 ----------
+# ---------- 运行阶段：逐题调用 Agent，写出轨迹 ----------
 
 def load_questions(path: Path) -> list[dict]:
     """读取 JSONL 题目文件，每行一道题，返回题目字典的列表。"""
@@ -35,8 +35,8 @@ def load_questions(path: Path) -> list[dict]:
 def extract_sql_calls(messages: list) -> list[dict]:
     """从 messages 中按顺序取出每一次 SQL 调用及其结果。
     返回形如 [{"sql": "...", "result": "..."}, ...] 的列表，可以直接 json.dumps。
-    提示：模型发出的调用在 ChatCompletionMessage 的 tool_calls 里，
-    结果在其后 role 为 "tool" 的字典里，两者用 tool_call_id 对应。
+    调用来自 ChatCompletionMessage.tool_calls，结果来自后续 role 为 "tool" 的消息，
+    两者按 tool_call_id 配对。
     """
     extract_result_list = []
     by_id = {}
@@ -56,17 +56,9 @@ def extract_sql_calls(messages: list) -> list[dict]:
     return extract_result_list
 
 
-
-
-
-
-
-
-
-
 def run_one(question: dict) -> dict:
     """对一道题调用 ask_graph，返回一条可以写进 JSONL 的轨迹记录。
-    至少包含：id、layer、question、final_answer、round、sql_calls。
+    记录包含 id、layer、question、final_answer、round、sql_calls。
     """
     id_num = question["id"]
     layer = question["layer"]
@@ -82,8 +74,7 @@ def run_one(question: dict) -> dict:
 def main(ids: list[int] | None = None) -> None:
     """逐题运行并把轨迹逐行写入 TRACE_PATH。ids 为 None 时跑全部题目。
 
-    要求：单题出错（例如网络或 API 报错）不能中断整批，
-    出错的题也要写一条记录，注明错误信息。
+    单题运行失败时记录错误信息，继续处理其余题目。
     """
     # 防覆盖保护：轨迹文件已存在时不直接用 "w" 清空重跑，避免误丢已有实验结果
     if TRACE_PATH.exists():
@@ -111,11 +102,7 @@ def main(ids: list[int] | None = None) -> None:
                 f.write(json.dumps(error_record, ensure_ascii=False) + "\n")
 
 
-
-
-
-
-# ---------- 明天（12/3）：判对、标签与统计 ----------
+# ---------- 判分阶段：只读轨迹文件，可反复重跑 ----------
 
 def parse_final_line(answer: str) -> str | None:
     """取出回答中“最终答案：”后面的内容（去掉首尾空白与千分位逗号）；找不到返回 None。"""
@@ -148,6 +135,7 @@ def judge(question: dict, record: dict) -> bool:
             truth = float(question["truth"])
             test_value = float(final)
             if question["decimals"] == 2:
+                # 1e-9 用于吸收 0.01 边界上的浮点误差。
                 if abs(truth - test_value) <= 0.01 + 1e-9:
                     return True
                 else:
@@ -169,7 +157,7 @@ def judge(question: dict, record: dict) -> bool:
 def assign_label(question: dict, record: dict) -> str | None:
     """对判错的题，按 eval_design.md 第 5 节的优先级返回一个失败原因标签；判对返回 None。
     先算好多个标签共用的信息，再按优先级逐条检查，命中即返回。
-    7、8 号要在工具结果里找真值，v2 错题少，统一返回“待人工”，看轨迹人工判。
+    7、8 号需对照真值区分，先统一标为“待人工”，再结合轨迹人工复核。
     """
     # 判对的题不打标签
     if judge(question, record):
@@ -252,6 +240,7 @@ def wilson_interval(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     return max(0.0, center - half), min(1.0, center + half)
 
 def accuracy(results: list) -> tuple[int, int]:
+    """返回正确数和总题数，供 Wilson 区间计算使用。"""
     correct = 0
     for result in results:
         if result["is_correct"]:
@@ -259,6 +248,7 @@ def accuracy(results: list) -> tuple[int, int]:
     return (correct, len(results))
 
 def score() -> list:
+    """按题号匹配已保存的轨迹和题目，汇总每题的判分、错因及 SQL 调用。"""
     questions = {q["id"]: q for q in load_questions(QUESTIONS_PATH)}
     results = []
     with open(TRACE_PATH, encoding="utf-8") as f:
@@ -267,6 +257,7 @@ def score() -> list:
             id_num = record["id"]
             is_correct = judge(questions[id_num],record)
             error_reason = assign_label(questions[id_num],record)
+            # 运行报错的轨迹没有 sql_calls 字段。
             if "error" in record:
                 sql_calls = []
             else:
@@ -275,6 +266,7 @@ def score() -> list:
     return results
 
 def error_reason_distribution(results: list) -> dict:
+    """统计各失败原因对应的错题数。"""
     distribution = {}
     for result in results:
         if result["error_reason"] is not None:
