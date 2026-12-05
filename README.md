@@ -8,8 +8,8 @@
 
 - **LangGraph 版主流程（M2）**：用 `StateGraph` 把手写循环重构为 `model_node`（调用模型、计轮次、必要时写入最终答案）与 `tools_node`（执行工具调用、追加 `tool` 消息）两个节点，加一条条件路由；查询工具、参数解析与错误处理函数原样复用。直接作答、调用工具后作答、到达轮次上限三条路径均经真实运行验证。对外入口 `ask_graph(question)` 每次从全新的初始状态运行，返回 `final_answer` 与 `round`，供评测脚本逐题调用。
 - **手写多轮工具调用循环**：基于 OpenAI 兼容接口（DeepSeek API）实现多轮原生 Tool Calling：解析模型返回的 JSON 参数，按工具名从登记表（`Tool` 基类 + `tool_registry`，目前登记了 `run_sql` 一个工具）取出工具执行，并用最大轮次 `max_round` 防止循环失控。
-- **工具层只读约束与错误回传**：查询工具 `QueryTool` 校验参数类型，只放行以 `SELECT` 开头的语句，依靠 sqlite3 的单语句限制拦截多语句，同时使用了mode=ro只读连接，还做了最多返回50行，并对返回结果是否因为超出50行被截断做了truncated标记，并用 `try/finally` 保证连接关闭；写操作与 SQL 异常统一转为 `ToolError`，错误说明作为 `tool` 消息回传给模型。
-- **数据导入与口径核对**：将 150,000 行信贷数据导入 SQLite，区分缺失值（`NA` → `NULL`，29,731 行）与真实零收入（`0`，1,634 行）；系统提示词要求模型只依据工具返回结果作答（是否做到，由 M4 评测检验）。
+- **工具层只读约束与错误回传**：查询工具 `QueryTool` 校验参数类型，只放行以 `SELECT` 或 `WITH`（公用表表达式）开头的语句，依靠 sqlite3 的单语句限制拦截多语句，同时使用了mode=ro只读连接，还做了最多返回50行，并对返回结果是否因为超出50行被截断做了truncated标记，并用 `try/finally` 保证连接关闭；写操作与 SQL 异常统一转为 `ToolError`，错误说明作为 `tool` 消息回传给模型。
+- **数据导入与口径核对**：将 150,000 行、12 个字段的信贷数据导入 SQLite，区分缺失值（`NA` → `NULL`；月收入 29,731 行，供养人数 3,924 行）与真实零收入（`0`，1,634 行）；系统提示词要求模型只依据工具返回结果作答（是否做到，由 M4 评测检验）。
 
 ---
 
@@ -48,7 +48,7 @@ flowchart LR
 
 ```text
 .
-├── schema.sql        # borrowers 表结构定义（id, age, monthly_income）
+├── schema.sql        # borrowers 表结构定义（12 列，列名为原始字段的 snake_case 缩写）
 ├── import_data.py    # 原始 CSV 导入 SQLite（可重复运行）并打印核对数字
 ├── query_tool.py     # Tool 基类、ToolError、只读 QueryTool 及本地边界测试
 ├── agent.py          # 手写多轮工具调用循环与问答入口
@@ -81,19 +81,41 @@ export DEEPSEEK_API_KEY="your_api_key_here"
 
 ### 2. 准备数据并导入 SQLite
 
-从 Kaggle 下载 [Give Me Some Credit](https://www.kaggle.com/c/GiveMeSomeCredit/data) 的 `cs-training.csv`并放入项目目录即可。
+数据来自 Kaggle 比赛 [Give Me Some Credit](https://www.kaggle.com/c/GiveMeSomeCredit/data)。受比赛数据使用条款限制，本仓库不再分发原始数据。
+
+1. 登录 Kaggle，在比赛页面接受规则后下载数据，只需要其中的 `cs-training.csv`。
+2. 把 `cs-training.csv` 放在项目根目录，与 `import_data.py` 同级。
+3. 运行导入脚本。脚本会先删除旧表，再按 `schema.sql` 重建，可以重复执行：
 
 ```bash
 python import_data.py
 ```
 
-应看到的核对数字：
+原始 CSV 的 12 个字段与表中列名的对应关系如下。每列的含义写在 `query_tool.py` 的工具描述中，供模型生成 SQL 时参考。
+
+| CSV 原字段 | 表中列名 |
+|---|---|
+| （无列名的编号列） | `id` |
+| `SeriousDlqin2yrs` | `serious_dlqin_2yrs` |
+| `RevolvingUtilizationOfUnsecuredLines` | `revolving_utilization` |
+| `age` | `age` |
+| `NumberOfTime30-59DaysPastDueNotWorse` | `past_due_30_59` |
+| `DebtRatio` | `debt_ratio` |
+| `MonthlyIncome` | `monthly_income` |
+| `NumberOfOpenCreditLinesAndLoans` | `open_credit_lines` |
+| `NumberOfTimes90DaysLate` | `past_due_90_plus` |
+| `NumberRealEstateLoansOrLines` | `real_estate_loans` |
+| `NumberOfTime60-89DaysPastDueNotWorse` | `past_due_60_89` |
+| `NumberOfDependents` | `num_dependents` |
+
+原文件中的 `NA` 导入为 `NULL`，与真实的 `0` 区分开。导入完成后应看到以下核对数字，可用来确认数据完整：
 - 总行数：`150000`
-- `monthly_income IS NULL` 行数：`29731`（1,634 条真实 `0` 收入不被误判为缺失）
+- `monthly_income IS NULL` 行数：`29731`（另有 1,634 条真实的 `0` 收入，不会被误判为缺失）
+- `num_dependents IS NULL` 行数：`3924`
 
 ### 3. 单独验证查询工具
 
-无需调用外部 LLM，直接在本地验证正常查询、空结果、`NULL`、表名写错、多语句与写操作拦截：
+无需调用外部 LLM，直接在本地验证正常查询、空结果、`NULL`、表名写错、多语句与写操作拦截，以及 `WITH` 查询放行、`WITH ... DELETE` 被只读连接拒绝：
 
 ```bash
 python query_tool.py

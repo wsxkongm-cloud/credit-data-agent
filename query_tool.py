@@ -1,7 +1,7 @@
 """只读 SQL 查询工具：模型写 SQL，工具在 credit.db 上执行，把结果以 JSON 字符串返回。
 
 安全边界：
-- 只放行以 SELECT 开头的语句，一次只能执行一条；
+- 只放行以 SELECT 开头和 WITH 开头的语句，一次只能执行一条；
 - 以 SQLite 只读模式（mode=ro）连接，数据库层面也拒绝写入；
 - 最多返回 MAX_ROWS 行，超出时截断并标记 "truncated": true。
 SQL 出错或被拒绝时抛出 ToolError，错误说明会回传给模型，供它修正后重试。
@@ -50,8 +50,8 @@ class QueryTool(Tool):
         sql = arguments["sql"]
         if type(sql) != str:
             raise ToolError("sql 需要字符串")
-        if not sql.lower().lstrip().startswith("select"):
-            raise ToolError("SQL 执行出错：只允许 SELECT 查询语句")
+        if not sql.lower().lstrip().startswith("select") and not sql.lower().lstrip().startswith("with"):
+            raise ToolError("SQL 执行出错：只允许 SELECT 查询或者 WITH 开头的语句")
         # mode=ro 让 SQLite 在连接层拒绝写入。
         database_path_uri = f"{database_path.as_uri()}?mode=ro"
         conn_database = sqlite3.connect(database_path_uri,uri=True)
@@ -69,7 +69,22 @@ class QueryTool(Tool):
             conn_database.close()
 
 run_sql_tool: QueryTool = QueryTool("run_sql",
-                         "一个数据库表的查询工具，表名是borrowers，共三列，分别是id, age, monthly_income,分别代表借款人编号、年龄、月收入，其中缺失的月收入表示为NULL。工具接收sql命令，返回json格式的查询结果,结果最多返回 50 行，超出时会被截断并在结果中标记 truncated 为 true",
+                         # 列名经过缩写，完整含义只在这里交代给模型；调系统提示词时不改这段，让 Prompt 前后对比只有一个变量。
+                         "SQLite 数据库查询工具。表名 borrowers，每行是一位借款人，共 12 列："
+                         "id 借款人编号；"
+                         "serious_dlqin_2yrs 两年内是否出现过 90 天及以上的严重逾期（1 是，0 否）；"
+                         "revolving_utilization 无抵押循环额度使用率，即信用卡和个人信用额度的已用余额除以总额度；"
+                         "age 年龄；"
+                         "past_due_30_59 近两年逾期 30—59 天且未更严重的次数；"
+                         "debt_ratio 负债比，即每月债务支出、赡养费和生活开销之和除以月收入；"
+                         "monthly_income 月收入；"
+                         "open_credit_lines 未结清的贷款（如车贷、房贷）与信用额度（如信用卡）的总数；"
+                         "past_due_90_plus 逾期 90 天及以上的次数；"
+                         "real_estate_loans 房贷及房地产贷款数量，含房屋净值信用额度；"
+                         "past_due_60_89 近两年逾期 60—89 天且未更严重的次数；"
+                         "num_dependents 家中供养人数，不含本人。"
+                         "monthly_income 和 num_dependents 的缺失值为 NULL。"
+                         "工具接收 SQL 命令，返回 JSON 格式的查询结果；结果最多返回 50 行，超出时会被截断并在结果中标记 truncated 为 true",
                          {
                              "type": "object",
                              "properties": {
@@ -119,6 +134,15 @@ if __name__ == '__main__':
     except ToolError as e:
         print(f"已捕获ToolError：{e}")
 
+    try:
+        print(run_sql_tool.run({"sql":"WITH high_income AS (SELECT * FROM borrowers WHERE monthly_income > 10000)SELECT COUNT(*) FROM high_income"}))
+    except ToolError as e:
+        print(e)
+
+    try:
+        print(run_sql_tool.run({"sql":"WITH high_income AS (SELECT * FROM borrowers WHERE monthly_income > 10000)DELETE FROM borrowers WHERE id IN (SELECT id FROM high_income)"}))
+    except ToolError as e:
+        print(e)
     # 只读连接
     database_path_uri = f"{database_path.as_uri()}?mode=ro"
     conn_database = sqlite3.connect(database_path_uri, uri=True)
