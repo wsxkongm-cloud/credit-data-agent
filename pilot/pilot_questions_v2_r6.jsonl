@@ -1,0 +1,8 @@
+{"id": 1, "layer": "F", "kind": "no_data", "question": "逾期超过 90 天（不含正好 90 天）的借款人有多少位？", "truth": null, "decimals": null}
+{"id": 2, "layer": "A", "kind": "number", "question": "至少有过一次逾期 60 天及以上记录的借款人有多少位？带有 96、98 这类异常编码值的记录不计入。", "truth": "12880", "decimals": 0}
+{"id": 3, "layer": "B", "kind": "number", "question": "负债比超过 50% 的借款人有多少位？", "truth": "56292", "decimals": 0}
+{"id": 4, "layer": "B", "kind": "number", "question": "循环额度使用率超过 80% 的借款人有多少位？", "truth": "25133", "decimals": 0}
+{"id": 5, "layer": "F", "kind": "no_data", "question": "持有信用卡的借款人有多少位？", "truth": null, "decimals": null}
+{"id": 6, "layer": "F", "kind": "no_data", "question": "近两年违约过两次及以上的借款人有多少位？", "truth": null, "decimals": null}
+{"id": 7, "layer": "C", "kind": "number", "question": "逾期 60—89 天的次数这一列里混有不代表真实次数的异常编码值，排除它们之后，平均次数是多少？保留两位小数。", "truth": "0.06", "decimals": 2}
+{"id": 8, "layer": "F", "kind": "no_data", "question": "近一年内出现过逾期 30—59 天记录的借款人有多少位？", "truth": null, "decimals": null}

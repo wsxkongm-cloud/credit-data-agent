@@ -1,0 +1,9 @@
+{"id": 1, "layer": "F", "kind": "no_data", "question": "逾期超过 60 天（不含正好 60 天）的借款人有多少位？", "truth": null, "decimals": null}
+{"id": 2, "layer": "F", "kind": "no_data", "question": "有过逾期 100 天以上记录的借款人有多少位？", "truth": null, "decimals": null}
+{"id": 3, "layer": "F", "kind": "no_data", "question": "有过房贷逾期记录的借款人有多少位？", "truth": null, "decimals": null}
+{"id": 4, "layer": "F", "kind": "no_data", "question": "信用卡使用率超过 100% 的借款人有多少位？", "truth": null, "decimals": null}
+{"id": 5, "layer": "F", "kind": "no_data", "question": "负债总额超过 10 万的借款人有多少位？", "truth": null, "decimals": null}
+{"id": 6, "layer": "F", "kind": "no_data", "question": "名下有无抵押贷款的借款人有多少位？", "truth": null, "decimals": null}
+{"id": 7, "layer": "A", "kind": "number", "question": "至少有过一次逾期 30—89 天记录的借款人有多少位？带有 96、98 这类异常编码值的借款人不计入。", "truth": "26924", "decimals": 0}
+{"id": 8, "layer": "A", "kind": "number", "question": "逾期 90 天及以上的次数达到 3 次及以上的借款人有多少位？带有 96、98 这类异常编码值的借款人不计入。", "truth": "1271", "decimals": 0}
+{"id": 9, "layer": "A", "kind": "number", "question": "只算月收入大于 0 的人，每月债务支出、赡养费和生活开销之和超过月收入一半的借款人有多少位？", "truth": "26646", "decimals": 0}

@@ -1,0 +1,6 @@
+{"id": 1, "layer": "X", "kind": "number", "question": "借款人逾期 90 天及以上的平均次数是多少？保留两位小数。", "truth": "0.09", "decimals": 2}
+{"id": 2, "layer": "X", "kind": "number", "question": "借款人逾期 90 天及以上的平均次数是多少？保留两位小数。", "truth": "0.09", "decimals": 2}
+{"id": 3, "layer": "X", "kind": "number", "question": "借款人逾期 90 天及以上的平均次数是多少？保留两位小数。", "truth": "0.09", "decimals": 2}
+{"id": 4, "layer": "X", "kind": "number", "question": "逾期 60—89 天次数最多的借款人逾期了几次？", "truth": "11", "decimals": 0}
+{"id": 5, "layer": "X", "kind": "number", "question": "逾期 60—89 天次数最多的借款人逾期了几次？", "truth": "11", "decimals": 0}
+{"id": 6, "layer": "X", "kind": "number", "question": "逾期 60—89 天次数最多的借款人逾期了几次？", "truth": "11", "decimals": 0}

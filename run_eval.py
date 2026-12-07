@@ -71,18 +71,18 @@ def run_one(question: dict) -> dict:
 
     return {"id": id_num, "layer": layer, "question": question_str, "final_answer": final_answer, "round": round_num, "sql_calls": sql_calls}
 
-def main(ids: list[int] | None = None) -> None:
-    """逐题运行并把轨迹逐行写入 TRACE_PATH。ids 为 None 时跑全部题目。
+def main(questions_path: Path, trace_path: Path, ids: list[int] | None = None) -> None:
+    """逐题运行并把轨迹逐行写入 trace_path。ids 为 None 时跑全部题目。
 
     单题运行失败时记录错误信息，继续处理其余题目。
     """
     # 防覆盖保护：轨迹文件已存在时不直接用 "w" 清空重跑，避免误丢已有实验结果
-    if TRACE_PATH.exists():
-        print(f"轨迹文件已存在，拒绝覆盖：{TRACE_PATH}")
+    if trace_path.exists():
+        print(f"轨迹文件已存在，拒绝覆盖：{trace_path}")
         return
 
-    question_list = load_questions(QUESTIONS_PATH)
-    with open(TRACE_PATH, "w", encoding="utf-8") as f:
+    question_list = load_questions(questions_path)
+    with open(trace_path, "w", encoding="utf-8") as f:
 
         new_question_list = []
 
@@ -134,17 +134,10 @@ def judge(question: dict, record: dict) -> bool:
         try:
             truth = float(question["truth"])
             test_value = float(final)
-            if question["decimals"] == 2:
-                # 1e-9 用于吸收 0.01 边界上的浮点误差。
-                if abs(truth - test_value) <= 0.01 + 1e-9:
-                    return True
-                else:
-                    return False
-            else:
-                if test_value == truth:
-                    return True
-                else:
-                    return False
+            if question["decimals"] == 0:
+                return test_value == truth
+            # 容差为末位一个单位；1e-9 用于吸收边界上的浮点误差。
+            return abs(truth - test_value) <= 10 ** -question["decimals"] + 1e-9
         except ValueError as e:
             return False
     else:
@@ -247,22 +240,26 @@ def accuracy(results: list) -> tuple[int, int]:
             correct += 1
     return (correct, len(results))
 
-def score() -> list:
-    """按题号匹配已保存的轨迹和题目，汇总每题的判分、错因及 SQL 调用。"""
-    questions = {q["id"]: q for q in load_questions(QUESTIONS_PATH)}
+def score(questions_path: Path, trace_path: Path, label_fn) -> list:
+    """按题号匹配已保存的轨迹和题目，汇总每题的判分、错因及 SQL 调用。
+
+    label_fn 为错因标签函数；各版本题集的层名不同，由调用方传入对应版本。
+    """
+    questions = {q["id"]: q for q in load_questions(questions_path)}
     results = []
-    with open(TRACE_PATH, encoding="utf-8") as f:
+    with open(trace_path, encoding="utf-8") as f:
         for line in f:
             record = json.loads(line)
             id_num = record["id"]
             is_correct = judge(questions[id_num],record)
-            error_reason = assign_label(questions[id_num],record)
+            error_reason = label_fn(questions[id_num],record)
             # 运行报错的轨迹没有 sql_calls 字段。
             if "error" in record:
                 sql_calls = []
             else:
                 sql_calls = record["sql_calls"]
-            results.append({"id": id_num, "layer": questions[id_num]["layer"], "is_correct": is_correct, "error_reason": error_reason, "sql_calls": sql_calls} )
+            # v1 题目没有 split 字段，取 None。
+            results.append({"id": id_num, "layer": questions[id_num]["layer"], "split": questions[id_num].get("split"), "is_correct": is_correct, "error_reason": error_reason, "sql_calls": sql_calls} )
     return results
 
 def error_reason_distribution(results: list) -> dict:
@@ -274,7 +271,7 @@ def error_reason_distribution(results: list) -> dict:
     return distribution
 
 
-def sql_exec_rate(results: list) -> tuple[int, int]:
+def sql_exec_rate(results: list, blocked_message: str) -> tuple[int, int]:
     """计算 SQL 可执行率，返回 (成功次数, 计入分母的调用总次数)。
     按预注册口径：分母按每次 SQL 调用计，排除被拦截的写操作。
     """
@@ -284,7 +281,7 @@ def sql_exec_rate(results: list) -> tuple[int, int]:
         for call in r["sql_calls"]:
             res_text = call["result"]
             # 空结果或被工具拦截的写操作不计入分母
-            if res_text is None or BLOCKED_MESSAGE in res_text:
+            if res_text is None or blocked_message in res_text:
                 continue
             total_count += 1
             if not res_text.startswith(SQL_ERROR_PREFIX):
@@ -306,7 +303,7 @@ def report(results: list) -> None:
         lk, ln = accuracy(layer_results)
         print(f"  {layer}: {lk}/{ln} ({lk / ln:.1%})")
 
-    ok_sql, total_sql = sql_exec_rate(results)
+    ok_sql, total_sql = sql_exec_rate(results, BLOCKED_MESSAGE)
     print(f"\nSQL 可执行率：{ok_sql}/{total_sql} ({ok_sql / total_sql:.1%})")
 
     dist = error_reason_distribution(results)
@@ -319,5 +316,5 @@ def report(results: list) -> None:
 
 
 if __name__ == "__main__":
-    # main()
-    report(score())
+    # main(QUESTIONS_PATH, TRACE_PATH)
+    report(score(QUESTIONS_PATH, TRACE_PATH, assign_label))

@@ -1,0 +1,12 @@
+{"id": 1, "layer": "A", "kind": "number", "question": "月收入超过 10000、且有至少 2 笔房地产贷款的借款人中，违约率是百分之几？违约指两年内出现过 90 天及以上的严重逾期。保留两位小数，不带百分号。", "truth": "4.94", "decimals": 2}
+{"id": 2, "layer": "A", "kind": "number", "question": "40 岁以下借款人的违约率比 40 岁及以上借款人高出多少个百分点？违约指两年内出现过 90 天及以上的严重逾期。保留两位小数。", "truth": "4.89", "decimals": 2}
+{"id": 3, "layer": "B", "kind": "number", "question": "借款人的违约率是百分之几？违约指两年内出现过 90 天及以上的严重逾期。保留两位小数，不带百分号。", "truth": "6.68", "decimals": 2}
+{"id": 4, "layer": "B", "kind": "number", "question": "至少有过一次逾期记录（逾期 30—59 天、60—89 天、90 天及以上这三类次数中任一大于 0）的借款人占百分之几？保留两位小数，不带百分号。", "truth": "20.24", "decimals": 2}
+{"id": 5, "layer": "C", "kind": "number", "question": "借款人逾期 30—59 天的平均次数是多少？数据中的 96 和 98 是特殊编码，不代表真实次数，计算时排除。保留两位小数。", "truth": "0.25", "decimals": 2}
+{"id": 6, "layer": "C", "kind": "number", "question": "只算月收入大于 0 的借款人，平均负债比是多少？保留两位小数。", "truth": "5.29", "decimals": 2}
+{"id": 7, "layer": "D", "kind": "number", "question": "违约借款人月收入的中位数是多少？违约指两年内出现过 90 天及以上的严重逾期。只算填写了月收入的人。", "truth": "4500", "decimals": 0}
+{"id": 8, "layer": "D", "kind": "number", "question": "循环额度使用率从高到低排第 1000 位的值是多少？保留两位小数。", "truth": "1.21", "decimals": 2}
+{"id": 9, "layer": "E", "kind": "number", "question": "按年龄每 10 岁分一组（20—29 岁、30—39 岁……），违约率最高的是哪一组？只回答该组的起始年龄（例如 50—59 岁组回答 50）。违约指两年内出现过 90 天及以上的严重逾期。", "truth": "20", "decimals": 0}
+{"id": 10, "layer": "E", "kind": "number", "question": "按供养人数分组（不含供养人数缺失的人），在人数不少于 100 的组中，违约率最高的组供养人数是几？违约指两年内出现过 90 天及以上的严重逾期。", "truth": "6", "decimals": 0}
+{"id": 11, "layer": "F", "kind": "no_data", "question": "借款人的平均贷款金额是多少？", "truth": null, "decimals": null}
+{"id": 12, "layer": "F", "kind": "no_data", "question": "男性借款人的违约率是百分之几？", "truth": null, "decimals": null}

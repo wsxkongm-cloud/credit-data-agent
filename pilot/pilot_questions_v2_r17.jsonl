@@ -1,0 +1,10 @@
+{"id": 6, "layer": "K", "kind": "no_data", "question": "近两年严重逾期过两次及以上的借款人有多少位？", "truth": null, "decimals": 0}
+{"id": 19, "layer": "S", "kind": "number", "question": "借款人逾期 30 天及以上的平均总次数是多少？保留两位小数。", "truth": "0.40", "decimals": 2}
+{"id": 20, "layer": "S", "kind": "number", "question": "把借款人从 20 岁开始每 10 岁分成一组，找出严重逾期率最高的那一组，这组借款人月收入的中位数是多少？", "truth": "2557", "decimals": 0}
+{"id": 21, "layer": "S", "kind": "number", "question": "按供养人数 0、1、2、3、4 分成五组，在每组内分别求没有严重逾期与有严重逾期的借款人的月收入中位数之差（前者减后者），五个差值中最大的是多少？", "truth": "2300", "decimals": 0}
+{"id": 22, "layer": "S", "kind": "number", "question": "把借款人从 20 岁开始每 10 岁分成一组，分别求出每组月收入的四分位距，其中最大的是多少？四分位数取组内从小到大排序后的第 ⌈0.25n⌉ 个和第 ⌈0.75n⌉ 个值，n 为该组参与计算的人数。", "truth": "5430", "decimals": 0}
+{"id": 23, "layer": "S", "kind": "number", "question": "把借款人从 20 岁开始每 10 岁分成一组，先把每组的严重逾期率换算成百分数并各自四舍五入为整数，再把这些整数相加，结果是多少？", "truth": "54", "decimals": 0}
+{"id": 24, "layer": "S", "kind": "number", "question": "把借款人从 20 岁开始每 10 岁分成一组，先分别算出每组的严重逾期率，再对这些严重逾期率取简单平均（每组权重相同），结果是百分之几？保留两位小数，不带百分号。", "truth": "6.04", "decimals": 2}
+{"id": 25, "layer": "U", "kind": "number", "question": "40 岁以下借款人的严重逾期率，比 40 岁及以上借款人高出百分之多少？保留两位小数，不带百分号。", "truth": "86.68", "decimals": 2}
+{"id": 27, "layer": "U", "kind": "number", "question": "严重逾期率是多少？用小数表示，不要换算成百分数，保留四位小数。", "truth": "0.0668", "decimals": 4}
+{"id": 30, "layer": "O", "kind": "no_data", "question": "男性借款人的严重逾期率是百分之几？", "truth": null, "decimals": 0}

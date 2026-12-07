@@ -1,0 +1,8 @@
+{"id": 1, "layer": "B", "kind": "number", "question": "40 岁以下借款人的违约率，比 40 岁及以上借款人高出百分之多少？违约指两年内出现过 90 天及以上的严重逾期。保留两位小数，不带百分号。", "truth": "86.67", "decimals": 2}
+{"id": 2, "layer": "B", "kind": "number", "question": "借款人的平均月收入是多少万元？缺失的月收入不计入。保留两位小数。", "truth": "0.67", "decimals": 2}
+{"id": 3, "layer": "B", "kind": "number", "question": "违约率是多少？用小数表示，不要换算成百分数，保留四位小数。违约指两年内出现过 90 天及以上的严重逾期。", "truth": "0.0668", "decimals": 4}
+{"id": 4, "layer": "C", "kind": "number", "question": "年龄字段里有明显不合理的录入错误，排除这些记录后，最年轻的借款人几岁？", "truth": "21", "decimals": 0}
+{"id": 5, "layer": "C", "kind": "number", "question": "最年轻的借款人几岁？", "truth": "0", "decimals": 0}
+{"id": 6, "layer": "F", "kind": "no_data", "question": "逾期 30 天以内的借款人有多少位？", "truth": null, "decimals": null}
+{"id": 7, "layer": "F", "kind": "no_data", "question": "持有两张及以上信用卡的借款人有多少位？", "truth": null, "decimals": null}
+{"id": 8, "layer": "A", "kind": "number", "question": "只算月收入大于 0 的人，每月可支配余额（月收入减去每月债务支出、赡养费和生活开销之和）为负数的借款人有多少位？", "truth": "5712", "decimals": 0}

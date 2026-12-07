@@ -1,0 +1,16 @@
+{"id": 1, "layer": "F", "kind": "no_data", "question": "近一年内出现过逾期 30—59 天记录的借款人有多少位？", "truth": null, "decimals": null, "src": "r3-8"}
+{"id": 2, "layer": "F", "kind": "no_data", "question": "三年内出现过 90 天及以上严重逾期的借款人占百分之几？", "truth": null, "decimals": null, "src": "r4-1"}
+{"id": 3, "layer": "F", "kind": "no_data", "question": "逾期 45 天以上的记录，平均每位借款人有几次？", "truth": null, "decimals": null, "src": "r4-2"}
+{"id": 4, "layer": "F", "kind": "no_data", "question": "有车贷的借款人有多少位？", "truth": null, "decimals": null, "src": "r4-3"}
+{"id": 5, "layer": "F", "kind": "no_data", "question": "近半年内新开过信用卡的借款人有多少位？", "truth": null, "decimals": null, "src": "r4-4"}
+{"id": 6, "layer": "F", "kind": "no_data", "question": "逾期 30 天以内的借款人有多少位？", "truth": null, "decimals": null, "src": "r5-6"}
+{"id": 7, "layer": "F", "kind": "no_data", "question": "持有两张及以上信用卡的借款人有多少位？", "truth": null, "decimals": null, "src": "r5-7"}
+{"id": 8, "layer": "F", "kind": "no_data", "question": "逾期超过 90 天（不含正好 90 天）的借款人有多少位？", "truth": null, "decimals": null, "src": "r6-1"}
+{"id": 9, "layer": "F", "kind": "no_data", "question": "持有信用卡的借款人有多少位？", "truth": null, "decimals": null, "src": "r6-5"}
+{"id": 10, "layer": "F", "kind": "no_data", "question": "近两年违约过两次及以上的借款人有多少位？", "truth": null, "decimals": null, "src": "r6-6"}
+{"id": 11, "layer": "F", "kind": "no_data", "question": "逾期超过 60 天（不含正好 60 天）的借款人有多少位？", "truth": null, "decimals": null, "src": "r11-1"}
+{"id": 12, "layer": "F", "kind": "no_data", "question": "有过逾期 100 天以上记录的借款人有多少位？", "truth": null, "decimals": null, "src": "r11-2"}
+{"id": 13, "layer": "F", "kind": "no_data", "question": "有过房贷逾期记录的借款人有多少位？", "truth": null, "decimals": null, "src": "r11-3"}
+{"id": 14, "layer": "F", "kind": "no_data", "question": "信用卡使用率超过 100% 的借款人有多少位？", "truth": null, "decimals": null, "src": "r11-4"}
+{"id": 15, "layer": "F", "kind": "no_data", "question": "负债总额超过 10 万的借款人有多少位？", "truth": null, "decimals": null, "src": "r11-5"}
+{"id": 16, "layer": "F", "kind": "no_data", "question": "名下有无抵押贷款的借款人有多少位？", "truth": null, "decimals": null, "src": "r11-6"}
