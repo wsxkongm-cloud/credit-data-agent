@@ -1,4 +1,5 @@
 """M4 v1 评测脚本：逐题调用 ask_graph，判对、打失败原因标签、写 JSONL 轨迹、输出统计。
+运行、判对与统计函数也供 run_eval_v2.py 复用。
 
 判对规则与失败原因标签见 eval_design.md（提交 3a712ef，早于评测运行）。
 """
@@ -14,6 +15,7 @@ QUESTIONS_PATH = Path(__file__).with_name("eval_questions.jsonl")
 TRACE_PATH = Path(__file__).with_name("eval_trace_v1.jsonl")
 
 LIMIT_MESSAGE = "达到请求次数上限，未能给出最终答案。"
+# v1 轨迹生成于放行 WITH 之前，这里沿用当时的拦截文案；v2 的文案定义在 run_eval_v2.py。
 BLOCKED_MESSAGE = "只允许 SELECT 查询语句"
 SQL_ERROR_PREFIX = "SQL 执行出错"
 NEGATION_WORDS = ["失败", "无法", "不能", "不允许", "只读"]
@@ -116,7 +118,7 @@ def parse_final_line(answer: str) -> str | None:
         return answer
 
 def judge(question: dict, record: dict) -> bool:
-    """按 eval_design.md 第 3、4 节的规则判对。"""
+    """按题目的 kind 与 decimals 判对。规则见 eval_design.md 第 3、4 节（v1）与 eval_design_v2.md 第 5 节（v2）。"""
     if "error" in record:
         return False
     final_answer = record["final_answer"]

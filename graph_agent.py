@@ -14,7 +14,7 @@ INIT_FINAL_ANSWER = "执行未成功，未能获取到最终答案"
 class AgentState(TypedDict):
     messages: list[dict | ChatCompletionMessage]  # 传给模型的完整消息历史
     round: int  # 已调用模型的轮数
-    final_answer: str  # 最终回答或轮次耗尽说明，初值为哨兵 INIT_FINAL_ANSWER
+    final_answer: str  # 最终回答或轮次耗尽说明；初值 INIT_FINAL_ANSWER 表示还没有最终回答
 
 
 def model_node(state: AgentState) -> dict:
@@ -29,7 +29,7 @@ def model_node(state: AgentState) -> dict:
         return {"messages": state["messages"] + [message],"round":sum_round}
 
 def route_after_model(state: AgentState) -> str:
-    """最终回答仍为哨兵值时转入工具节点，否则结束。"""
+    """final_answer 仍是初值 INIT_FINAL_ANSWER 时转入工具节点，否则结束。"""
     if state["final_answer"] == INIT_FINAL_ANSWER:
         return "go_tools"
     else:
@@ -56,7 +56,8 @@ def ask_graph(question: str) -> dict:
         "round": 0,
         "final_answer": INIT_FINAL_ANSWER
     }
-    # 每轮最多执行模型和工具两个节点，按两步预留图的执行上限。
+    # 每轮最多执行模型、工具两个节点。上限按 2 × MAX_ROUND 预留，让 model_node 的轮次上限先生效、正常写入说明；
+    # 设得更小时，框架会先抛出 GraphRecursionError。
     result = app.invoke(init,{"recursion_limit": MAX_ROUND*2})
     return {"final_answer": result["final_answer"], "round": result["round"], "messages": result["messages"]}
 

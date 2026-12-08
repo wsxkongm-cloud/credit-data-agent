@@ -109,7 +109,7 @@ if __name__ == '__main__':
     print(run_sql_tool.run({"sql":"SELECT monthly_income FROM borrowers WHERE id = 7"}))
     print(run_sql_tool.run({"sql":"select avg(monthly_income) from borrowers where monthly_income is not NULL"}))
 
-    # SQL 异常与输入边界
+    # SQL 异常：表名写错、多语句、写操作，应报错
     try:
         print(run_sql_tool.run({"sql":"SELECT COUNT(*) FROM borrower WHERE monthly_income is NULL"}))
     except ToolError as e:
@@ -125,6 +125,7 @@ if __name__ == '__main__':
     except ToolError as e:
         print(e)
 
+    # 输入边界：前导空格、小写、不查表的 SELECT，应正常返回
     try:
         print(run_sql_tool.run({"sql":"  select COUNT(*) FROM borrowers"}))
     except ToolError as e:
@@ -140,6 +141,7 @@ if __name__ == '__main__':
     except ToolError as e:
         print(f"已捕获ToolError：{e}")
 
+    # WITH 开头：只读查询放行；写操作通过前缀校验，由只读连接拒绝
     try:
         print(run_sql_tool.run({"sql":"WITH high_income AS (SELECT * FROM borrowers WHERE monthly_income > 10000)SELECT COUNT(*) FROM high_income"}))
     except ToolError as e:
