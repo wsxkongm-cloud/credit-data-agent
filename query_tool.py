@@ -69,7 +69,7 @@ class QueryTool(Tool):
             conn_database.close()
 
 run_sql_tool: QueryTool = QueryTool("run_sql",
-                         # 列名经过缩写，完整含义只在这里交代给模型；调系统提示词时不改这段，让 Prompt 前后对比只有一个变量。
+                         # 列名经过缩写，完整含义只在这里交代给模型。末尾的口径说明来自 v2 评测 dev 集的错题。
                          "SQLite 数据库查询工具。表名 borrowers，每行是一位借款人，共 12 列："
                          "id 借款人编号；"
                          "serious_dlqin_2yrs 两年内是否出现过 90 天及以上的严重逾期（1 是，0 否）；"
@@ -84,6 +84,12 @@ run_sql_tool: QueryTool = QueryTool("run_sql",
                          "past_due_60_89 近两年逾期 60—89 天且未更严重的次数；"
                          "num_dependents 家中供养人数，不含本人。"
                          "monthly_income 和 num_dependents 的缺失值为 NULL。"
+                         "口径说明："
+                         "逾期次数只按 30—59 天、60—89 天、90 天及以上三档记录，档内无法再细分，"
+                         "past_due_90_plus 包含正好 90 天；"
+                         "serious_dlqin_2yrs 是 0/1 标记，只表示是否出现过，不记录次数；"
+                         "past_due_30_59、past_due_60_89、past_due_90_plus 中的 96 和 98 是特殊编码，不是真实次数，统计时要排除；"
+                         "age 为 0 是录入错误，涉及年龄的统计要排除。"
                          "工具接收 SQL 命令，返回 JSON 格式的查询结果；结果最多返回 50 行，超出时会被截断并在结果中标记 truncated 为 true",
                          {
                              "type": "object",
