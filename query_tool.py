@@ -15,6 +15,7 @@ import json
 
 database_path = Path(__file__).with_name("credit.db")
 MAX_ROWS = 50
+schema_validated = False
 
 
 class ToolError(Exception):
@@ -68,40 +69,86 @@ class QueryTool(Tool):
         finally:
             conn_database.close()
 
-run_sql_tool: QueryTool = QueryTool("run_sql",
-                         # 列名经过缩写，完整含义只在这里交代给模型。末尾的口径说明来自 v2 评测 dev 集的错题。
-                         "SQLite 数据库查询工具。表名 borrowers，每行是一位借款人，共 12 列："
-                         "id 借款人编号；"
-                         "serious_dlqin_2yrs 两年内是否出现过 90 天及以上的严重逾期（1 是，0 否）；"
-                         "revolving_utilization 无抵押循环额度使用率，即信用卡和个人信用额度的已用余额除以总额度；"
-                         "age 年龄；"
-                         "past_due_30_59 近两年逾期 30—59 天且未更严重的次数；"
-                         "debt_ratio 负债比，即每月债务支出、赡养费和生活开销之和除以月收入；"
-                         "monthly_income 月收入；"
-                         "open_credit_lines 未结清的贷款（如车贷、房贷）与信用额度（如信用卡）的总数；"
-                         "past_due_90_plus 逾期 90 天及以上的次数；"
-                         "real_estate_loans 房贷及房地产贷款数量，含房屋净值信用额度；"
-                         "past_due_60_89 近两年逾期 60—89 天且未更严重的次数；"
-                         "num_dependents 家中供养人数，不含本人。"
-                         "monthly_income 和 num_dependents 的缺失值为 NULL。"
-                         "口径说明："
-                         "逾期次数只按 30—59 天、60—89 天、90 天及以上三档记录，档内无法再细分，"
-                         "past_due_90_plus 包含正好 90 天；"
-                         "serious_dlqin_2yrs 是 0/1 标记，只表示是否出现过，不记录次数；"
-                         "past_due_30_59、past_due_60_89、past_due_90_plus 中的 96 和 98 是特殊编码，不是真实次数，统计时要排除；"
-                         "age 为 0 是录入错误，涉及年龄的统计要排除。"
-                         "工具接收 SQL 命令，返回 JSON 格式的查询结果；结果最多返回 50 行，超出时会被截断并在结果中标记 truncated 为 true",
-                         {
-                             "type": "object",
-                             "properties": {
-                                 "sql": {
-                                     "type": "string",
-                                     "description": "sql指令，例如'SELECT COUNT(*) FROM borrowers'",
-                                 },
-                             },
-                             "required": ["sql"],
-                         }
-                         )
+
+def validate_schema() -> None:
+    """首次使用时核对字段名。校验通过后，本进程复用结果。"""
+    global schema_validated
+    if schema_validated:
+        return
+
+    table_name = table_info["name"]
+    conn_database = sqlite3.connect(f"{database_path.as_uri()}?mode=ro", uri=True)
+    try:
+        rows = conn_database.execute(
+            "SELECT name FROM pragma_table_info(?)", (table_name,)
+        ).fetchall()
+    finally:
+        conn_database.close()
+
+    if not rows:
+        raise ValueError(f"数据库中找不到表 {table_name}")
+
+    db_columns = {row[0] for row in rows}
+    dict_columns = set(columns)
+    only_in_db = db_columns - dict_columns
+    only_in_dict = dict_columns - db_columns
+    if only_in_db or only_in_dict:
+        raise ValueError(
+            f"数据字典与数据库表 {table_name} 的字段不一致\n"
+            f"仅数据库存在：{'、'.join(sorted(only_in_db)) or '无'}\n"
+            f"仅数据字典存在：{'、'.join(sorted(only_in_dict)) or '无'}"
+        )
+
+    schema_validated = True
+
+
+def format_column(name: str, info: dict) -> str:
+    """将一个字段的名称、类型、含义、统计规则和别名拼成工具描述。"""
+    rules = "".join(info["rules"])
+    aliases = "、".join(info["aliases"])
+    return (
+        f"{name}（{info['type']}）：{info['description']}。\n"
+        f"统计规则：{rules}\n"
+        f"别名：{aliases}。"
+    )
+
+
+# 注册工具时生成一次描述，后续每轮请求复用。
+dictionary_path = Path(__file__).with_name("data_dictionary.json")
+with open(dictionary_path, encoding="utf-8") as file:
+    data_dict = json.load(file)
+
+table_info = data_dict["table_info"]
+columns = data_dict["columns"]
+description_parts = [
+    f"SQLite 数据库查询工具。表名 {table_info['name']}，共 {len(columns)} 列。",
+    table_info["description"],
+]
+for column_name, column_info in columns.items():
+    description_parts.append(format_column(column_name, column_info))
+
+description_parts.append(
+    f"工具接收 SQL，返回 JSON 格式的查询结果。最多返回 {MAX_ROWS} 行，超出时标记 truncated 为 true。"
+    "统计量应在 SQL 中计算，避免用截断的结果代表全部数据。"
+)
+tool_description = "\n".join(description_parts)
+
+run_sql_tool = QueryTool(
+    "run_sql",
+    tool_description,
+    {
+        "type": "object",
+        "properties": {
+            "sql": {
+                "type": "string",
+                "description": "sql指令，例如'SELECT COUNT(*) FROM borrowers'",
+            },
+        },
+        "required": ["sql"],
+    },
+)
+
+
 if __name__ == '__main__':
     # 正常查询
     print(run_sql_tool.run({"sql":"SELECT COUNT(*) FROM borrowers WHERE monthly_income is NULL"}))

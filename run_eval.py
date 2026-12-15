@@ -7,9 +7,9 @@ import json
 import math
 from pathlib import Path
 
-from openai.types.chat import ChatCompletionMessage
-
+from agent import extract_sql_calls, parse_final_line
 from graph_agent import ask_graph
+from query_tool import validate_schema
 
 QUESTIONS_PATH = Path(__file__).with_name("eval_questions.jsonl")
 TRACE_PATH = Path(__file__).with_name("eval_trace_v1.jsonl")
@@ -33,30 +33,6 @@ def load_questions(path: Path) -> list[dict]:
             question = json.loads(line)
             question_list.append(question)
     return question_list
-
-def extract_sql_calls(messages: list) -> list[dict]:
-    """从 messages 中按顺序取出每一次 SQL 调用及其结果。
-    返回形如 [{"sql": "...", "result": "..."}, ...] 的列表，可以直接 json.dumps。
-    调用来自 ChatCompletionMessage.tool_calls，结果来自后续 role 为 "tool" 的消息，
-    两者按 tool_call_id 配对。
-    """
-    extract_result_list = []
-    by_id = {}
-    for message in messages:
-        if isinstance(message, ChatCompletionMessage):
-            if not message.tool_calls:
-                continue
-            else:
-                for tool_call in message.tool_calls:
-                    sql = json.loads(tool_call.function.arguments)["sql"]
-                    extract_result = {"sql": sql, "result": None}
-                    extract_result_list.append(extract_result)
-                    by_id[tool_call.id] = extract_result
-        else:
-            if message["role"] == "tool":
-                by_id[message["tool_call_id"]]["result"] = message["content"]
-    return extract_result_list
-
 
 def run_one(question: dict) -> dict:
     """对一道题调用 ask_graph，返回一条可以写进 JSONL 的轨迹记录。
@@ -83,6 +59,8 @@ def main(questions_path: Path, trace_path: Path, ids: list[int] | None = None) -
         print(f"轨迹文件已存在，拒绝覆盖：{trace_path}")
         return
 
+    # 在创建轨迹文件前校验，避免把配置错误逐题写成失败记录。
+    validate_schema()
     question_list = load_questions(questions_path)
     with open(trace_path, "w", encoding="utf-8") as f:
 
@@ -105,17 +83,6 @@ def main(questions_path: Path, trace_path: Path, ids: list[int] | None = None) -
 
 
 # ---------- 判分阶段：只读轨迹文件，可反复重跑 ----------
-
-def parse_final_line(answer: str) -> str | None:
-    """取出回答中“最终答案：”后面的内容（去掉首尾空白与千分位逗号）；找不到返回 None。"""
-    marker = "最终答案："
-    index = answer.rfind(marker)
-    if index == -1:
-        return None
-    else:
-        index_start = index + len(marker)
-        answer = answer[index_start:].strip().replace(",","")
-        return answer
 
 def judge(question: dict, record: dict) -> bool:
     """按题目的 kind 与 decimals 判对。规则见 eval_design.md 第 3、4 节（v1）与 eval_design_v2.md 第 5 节（v2）。"""

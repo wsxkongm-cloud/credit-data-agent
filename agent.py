@@ -4,35 +4,55 @@
 取出工具执行，把结果作为 tool 消息追加到对话再次请求模型，直到模型给出最终回答，
 或达到 max_round 轮次上限。工具出错时，错误说明同样回传给模型。
 
-运行前需设置环境变量 DEEPSEEK_API_KEY。
+默认使用 DeepSeek，运行前需设置环境变量 DEEPSEEK_API_KEY；设置 MODEL_PROVIDER=gemini 时改用 Gemini，需设置 GEMINI_API_KEY。
 """
 
 import os
 import json
 from openai import OpenAI
+from openai.types.chat import ChatCompletionMessage
+from prompts import SYSTEM_PROMPT
+from query_tool import ToolError, run_sql_tool, validate_schema
 
-from query_tool import ToolError, run_sql_tool
+MODEL_CONFIGS = {
+    "deepseek": {
+        "api_key_env": "DEEPSEEK_API_KEY",
+        "base_url": "https://api.deepseek.com",
+        "model": "deepseek-flash",
+        "extra_body": {"thinking": {"type": "disabled"}},
+    },
+    "gemini": {
+        "api_key_env": "GEMINI_API_KEY",
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+        "model": "gemini-4-hydrogen",
+    },
+}
 
 tool_registry = {"run_sql":run_sql_tool}
-# 评测脚本按固定格式解析回答的最后一行。
-SYSTEM_PROMPT = "你是一个帮助用户查询数据的小助手，数据储存在数据库表格中，如果用户要求查询数据时，你必须先调用工具查询，不能凭印象回答，最后的作答只依据工具实际返回的结果作答，结果里没有的信息不要补充。问题要求的口径（时间范围、逾期天数分档、计数单位等）在数据中不存在时，不要用相近的列代替计算，说明数据中最接近的口径，并按无法回答作答。回答的最后一行写 最终答案：<数字>(注：只写数字，不带单位和千分位逗号)；无法回答时写 最终答案：无法回答。"
-api_key = os.getenv("DEEPSEEK_API_KEY")
+provider = os.getenv("MODEL_PROVIDER","deepseek")
+config = MODEL_CONFIGS[provider]
+api_key = os.getenv(config["api_key_env"])
+base_url = config["base_url"]
+model = config["model"]
 client = OpenAI(api_key=api_key,
-                base_url="https://api.deepseek.com",
+                base_url=base_url,
                 )
 
 
 def send_messages(messages: list):
     """发送对话历史和可用工具，返回模型本轮的消息。"""
-    response = client.chat.completions.create(messages=messages,
-                                              model="deepseek-flash",
-                                              stream=False,
-                                              tools=tools,
-                                              extra_body={"thinking": {"type": "disabled"}})
+    response = client.chat.completions.create(
+        messages=messages,
+        model=model,
+        stream=False,
+        tools=tools,
+        extra_body=config.get("extra_body", None),
+    )
     return response.choices[0].message
 
 def ask_agent(question: str, max_round: int = 5) -> None:
     """循环处理工具调用，直到模型给出最终回答或用尽轮次。"""
+    validate_schema()
     messages = [{"role": "system",
                  "content": SYSTEM_PROMPT},
                 {"role": "user", "content": question}]
@@ -71,6 +91,59 @@ def execute_tool_call(tool_call) -> str:
     except KeyError as e:
         print("缺少必填参数，或工具名称不在登记表中")
         return f"缺少可能的必填参数{str(e)}，或名为{str(e)}的工具名称不在登记表中"
+
+
+def parse_final_line(answer: str) -> str | None:
+    """取出回答中“最终答案：”后面的内容（去掉首尾空白与千分位逗号）；找不到返回 None。"""
+    marker = "最终答案："
+    index = answer.rfind(marker)
+    if index == -1:
+        return None
+    else:
+        index_start = index + len(marker)
+        answer = answer[index_start:].strip().replace(",","")
+        return answer
+
+
+def is_successful_result(result: str | None) -> bool:
+    """工具结果能解析成带 rows 键的字典才算成功查询。None 表示这次调用没有被执行。"""
+    if result is None:
+        return False
+    try:
+        parsed = json.loads(result)
+    except json.JSONDecodeError:
+        return False
+    return isinstance(parsed, dict) and "rows" in parsed
+
+
+def extract_sql_calls(messages: list) -> list[dict]:
+    """从 messages 中按顺序取出每一次 SQL 调用及其结果。
+    返回形如 [{"sql": "...", "result": "...", "ok": True}, ...] 的列表，可以直接 json.dumps。
+    调用来自 ChatCompletionMessage.tool_calls，结果来自后续 role 为 "tool" 的消息，
+    两者按 tool_call_id 配对。参数解析失败时，sql 记模型发来的原始参数文字；
+    轮次用尽时最后一轮的调用没有被执行，result 保持 None。
+    """
+    extract_result_list = []
+    by_id = {}
+    for message in messages:
+        if isinstance(message, ChatCompletionMessage):
+            if not message.tool_calls:
+                continue
+            else:
+                for tool_call in message.tool_calls:
+                    try:
+                        sql = json.loads(tool_call.function.arguments)["sql"]
+                    except (json.JSONDecodeError, TypeError, KeyError):
+                        sql = tool_call.function.arguments
+                    extract_result = {"sql": sql, "result": None, "ok": False}
+                    extract_result_list.append(extract_result)
+                    by_id[tool_call.id] = extract_result
+        else:
+            if message["role"] == "tool":
+                extract_result = by_id[message["tool_call_id"]]
+                extract_result["result"] = message["content"]
+                extract_result["ok"] = is_successful_result(message["content"])
+    return extract_result_list
 
 
 tools = [tool_registry[tool].to_schema() for tool in tool_registry]
