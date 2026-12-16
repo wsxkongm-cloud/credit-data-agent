@@ -1,6 +1,6 @@
 """M4 v2 评测脚本：12 列难题集的运行与离线判分，按 dev / test 分别汇总。
 
-题目、切分与判分规则见 eval_design_v2.md；运行与判对复用 run_eval.py，这里只定义 v2 的错因标签与汇总。
+题目、切分与判分规则见 eval/eval_design_v2.md，题目与轨迹文件都在 eval/ 下；运行与判对复用 run_eval.py，这里只定义 v2 的错因标签与汇总。
 用法：python run_eval_v2.py <版本名> [run [dev|test]]
 - python run_eval_v2.py baseline：对已有的 eval_trace_v2_baseline.jsonl 离线判分。
 - python run_eval_v2.py v2 run dev：只跑 dev，写出 eval_trace_v2_v2_dev.jsonl 后判分。
@@ -14,7 +14,8 @@ from pathlib import Path
 from run_eval import (LIMIT_MESSAGE, SQL_ERROR_PREFIX, accuracy, error_reason_distribution, judge, load_questions,
                       main, parse_final_line, score, sql_exec_rate, wilson_interval)
 
-QUESTIONS_PATH = Path(__file__).with_name("eval_questions_v2.jsonl")
+EVAL_DIR = Path(__file__).parent / "eval"
+QUESTIONS_PATH = EVAL_DIR / "eval_questions_v2.jsonl"
 BLOCKED_MESSAGE = "只允许 SELECT 查询或者 WITH 开头的语句"
 LAYERS = ["K", "M", "X", "S", "U", "O"]
 SPLITS = ["dev", "test"]
@@ -23,7 +24,7 @@ SPLITS = ["dev", "test"]
 def trace_file(version: str, split: str | None = None) -> Path:
     """返回轨迹文件路径；给出 split 时是只含该半边的轨迹。"""
     suffix = f"_{split}" if split else ""
-    return Path(__file__).with_name(f"eval_trace_v2_{version}{suffix}.jsonl")
+    return EVAL_DIR / f"eval_trace_v2_{version}{suffix}.jsonl"
 
 
 def merge_splits(version: str) -> None:

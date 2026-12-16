@@ -1,7 +1,7 @@
 """M4 v1 评测脚本：逐题调用 ask_graph，判对、打失败原因标签、写 JSONL 轨迹、输出统计。
 运行、判对与统计函数也供 run_eval_v2.py 复用。
 
-判对规则与失败原因标签见 eval_design.md（提交 3a712ef，早于评测运行）。
+题目与轨迹文件放在 eval/ 下；判对规则与失败原因标签见 eval/eval_design.md（提交 3a712ef，早于评测运行）。
 """
 import json
 import math
@@ -11,8 +11,9 @@ from agent import extract_sql_calls, parse_final_line
 from graph_agent import ask_graph
 from query_tool import validate_schema
 
-QUESTIONS_PATH = Path(__file__).with_name("eval_questions.jsonl")
-TRACE_PATH = Path(__file__).with_name("eval_trace_v1.jsonl")
+EVAL_DIR = Path(__file__).parent / "eval"
+QUESTIONS_PATH = EVAL_DIR / "eval_questions.jsonl"
+TRACE_PATH = EVAL_DIR / "eval_trace_v1.jsonl"
 
 LIMIT_MESSAGE = "达到请求次数上限，未能给出最终答案。"
 # v1 轨迹生成于放行 WITH 之前，这里沿用当时的拦截文案；v2 的文案定义在 run_eval_v2.py。
